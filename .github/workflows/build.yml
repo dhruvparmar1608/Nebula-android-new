@@ -1,4 +1,4 @@
-
+ 
 name: Build NEBULA Android APK
 
 on:
@@ -20,22 +20,26 @@ jobs:
           distribution: temurin
           java-version: '17'
 
+      - name: Set up Gradle
+        uses: gradle/actions/setup-gradle@v4
+        with:
+          gradle-version: '8.9'
+
       - name: Extract project
         run: |
           unzip -q NEBULA-Android-Project.zip -d project
-          find project -name gradlew -type f
+          SETTINGS=$(find project -name settings.gradle.kts -type f | head -n 1)
+          if [ -z "$SETTINGS" ]; then
+            echo "ERROR: settings.gradle.kts not found"
+            exit 1
+          fi
+          PROJECT_DIR=$(dirname "$SETTINGS")
+          echo "PROJECT_DIR=$PROJECT_DIR" >> "$GITHUB_ENV"
 
       - name: Build APK
         run: |
-          WRAPPER=$(find project -name gradlew -type f | head -n 1)
-          if [ -z "$WRAPPER" ]; then
-            echo "ERROR: Gradle wrapper not found in ZIP"
-            exit 1
-          fi
-          PROJECT_DIR=$(dirname "$WRAPPER")
           cd "$PROJECT_DIR"
-          chmod +x gradlew
-          ./gradlew assembleDebug
+          gradle assembleDebug
 
       - name: Upload APK
         uses: actions/upload-artifact@v4
